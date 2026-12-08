@@ -1,0 +1,55 @@
+parent_frame: camera_optical_frame   # TF parent for every object
+smoothing_alpha: 0.6                 # 1.0 = no smoothing, 0.3 = very smooth (more lag)
+
+camera:
+  device: 0                          # /dev/video0
+  width: 640
+  height: 480                        # must match the calibration resolution
+  fps: 15
+  calib_file: /root/ros2_ws/src/pde3802_pose/config/calib.npz
+
+aruco:
+  enabled: true
+  dictionary: DICT_5X5_100
+  marker_length_m: 0.050             # measure the BLACK square of YOUR printed marker
+  markers:                           # marker id : TF frame name (must be unique)
+    0: tagged_box
+    1: tagged_notebook
+
+keypoint_model:
+  enabled: true                     # set true once you have a trained model (Lab 1)
+  path: /root/ros2_ws/src/pde3802_pose/models/best_ncnn_model
+  imgsz: 416                         # same as used for export
+  conf: 0.5                          # object confidence threshold
+  kpt_conf: 0.5                      # keypoint confidence threshold
+  max_reproj_px: 8.0                 # reject poses with a larger re-projection error
+  objects:
+    # class name exactly as in Roboflow : TF frame + 3D keypoints in the SAME
+    # order as your Roboflow skeleton (object frame, metres).
+    mouse:
+      frame: mouse
+      points:
+        - [0.000, 0.000, 0.000]
+        - [0.055, 0.000, 0.000]
+        - [0.0275, 0.0285, 0.000]
+        - [0.000, 0.093, 0.000]
+        - [0.055, 0.093, 0.000]
+        - [0.0275, 0.104, 0.018]
+    mug:
+      frame: mug
+      points:
+        - [0.000, 0.000, 0.000]
+        - [-0.038, 0.038, 0.036]
+        - [0.038, 0.038, 0.036]
+        - [0.000, 0.000, -0.051]
+        - [0.066, 0.038, 0.027]
+        - [0.042, 0.038, -0.033]
+    scissors:
+      frame: stapler
+      points:
+        - [0.000, 0.000, 0.000]
+        - [-0.0125,	0.015,	0.011]
+        - [0.0125,	0.015,	0.011]
+        - [-0.0075,	0.016,	0.025]
+        - [0.0125,	0.061,	0.050]
+        - [0.013,	0.146,	0.022]
