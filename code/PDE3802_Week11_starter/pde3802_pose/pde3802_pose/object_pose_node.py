@@ -29,6 +29,31 @@ DEFAULT_CONFIG = '/root/ros2_ws/src/pde3802_pose/config/objects.yaml'
 class ObjectPoseNode(Node):
 
     def __init__(self):
+
+        KEYPOINT_CONNECTIONS = {
+            'mouse': [
+                (0, 1),
+                (0, 3),
+                (1, 4),
+                (3, 5),
+                (4, 5)
+            ],
+            'mug': [
+                (1, 2),
+                (1, 3),
+                (2, 3),
+                (4, 5)
+            ],
+            'stapler': [
+                (0, 1),
+                (0, 2),
+                (1, 2),
+                (1, 3),
+                (2, 4),
+                (3, 5)
+            ]
+        }
+
         super().__init__('object_pose_node')
 
         # ---- ROS parameters (change with --ros-args -p name:=value) ----
@@ -134,6 +159,9 @@ class ObjectPoseNode(Node):
         cls = r.boxes.cls.cpu().numpy().astype(int)
         conf = r.boxes.conf.cpu().numpy()
 
+        # get bounding boxes
+        bounding_boxes = r.boxes.xyxy.cpu().numpy()
+
         best = {}                       # keep only the most confident detection per class
         for i in range(len(cls)):
             name = r.names[int(cls[i])]
@@ -142,16 +170,36 @@ class ObjectPoseNode(Node):
 
         for name, i in best.items():
             obj = self.kp_objects[name]
+
+            # draw bounding box
+            x1, y1, x2, y2 = bounding_boxes[i].astype(int)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+
+            # draw class name and confidence score
+            label = f'{name} {conf[i]:.2f}'
+            cv2.putText(frame, label, (x1, max(y1 - 10, 20)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 0), 2)
+
+            # keypoints
             for (u, v) in xy[i]:
                 cv2.circle(frame, (int(u), int(v)), 4, (0, 255, 255), -1)
+
+            # draw keypoint connections
+            connections = self.KEYPOINT_CONNECTIONS.get(name, [])
+            points = [(int(u), int(v)) for u, v in xy[i]]
+            for start, end in connections:
+                cv2.line(frame, points[start], points[end], (0, 0, 0), 1)
+
+            # estimate pose
             res = pu.solve_keypoint_pose(obj['points'], xy[i], None if kc is None else kc[i],
                                          self.K, self.dist, min_conf=self.kpt_min_conf)
+            
             if res is None:
                 continue
             rvec, tvec, err, n_used = res
             if err > self.max_reproj:   # pose does not explain the keypoints: reject it
                 continue
             found.append((obj['frame'], rvec, tvec, err))
+            
         return found
 
     # ------------------------------------------------------------------
