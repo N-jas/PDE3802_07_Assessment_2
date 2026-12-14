@@ -25,34 +25,32 @@ from pde3802_pose import pose_utils as pu
 
 DEFAULT_CONFIG = '/root/ros2_ws/src/pde3802_pose/config/objects.yaml'
 
-
 class ObjectPoseNode(Node):
+    KEYPOINT_CONNECTIONS = {
+        'mouse': [
+            (0, 1),
+            (0, 3),
+            (1, 4),
+            (3, 5),
+            (4, 5)
+        ],
+        'mug': [
+            (1, 2),
+            (1, 3),
+            (2, 3),
+            (4, 5)
+        ],
+        'stapler': [
+            (0, 1),
+            (0, 2),
+            (1, 2),
+            (1, 3),
+            (2, 4),
+            (3, 5)
+        ]
+    }
 
     def __init__(self):
-
-        KEYPOINT_CONNECTIONS = {
-            'mouse': [
-                (0, 1),
-                (0, 3),
-                (1, 4),
-                (3, 5),
-                (4, 5)
-            ],
-            'mug': [
-                (1, 2),
-                (1, 3),
-                (2, 3),
-                (4, 5)
-            ],
-            'stapler': [
-                (0, 1),
-                (0, 2),
-                (1, 2),
-                (1, 3),
-                (2, 4),
-                (3, 5)
-            ]
-        }
 
         super().__init__('object_pose_node')
 
