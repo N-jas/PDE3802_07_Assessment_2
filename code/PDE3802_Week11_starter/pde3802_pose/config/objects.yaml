@@ -13,7 +13,7 @@ aruco:
   dictionary: DICT_5X5_100
   marker_length_m: 0.050
   markers:
-    0: tagged_box
+    0: tagged_clipboard
     1: tagged_notebook
 
 keypoint_model:
@@ -22,17 +22,17 @@ keypoint_model:
   imgsz: 416
   conf: 0.5
   kpt_conf: 0.5
-  max_reproj_px: 8.0
+  max_reproj_px: 10.0
   objects:
     mouse:
       frame: mouse
       points:
         - [0.000, 0.000, 0.000]
-        - [0.055, 0.000, 0.000]
-        - [0.0275, 0.0285, 0.000]
-        - [0.000, 0.093, 0.000]
-        - [0.055, 0.093, 0.000]
-        - [0.0275, 0.104, 0.018]
+        - [0.056, 0.000, 0.000]
+        - [0.028, 0.022, 0.014]
+        - [-0.004, 0.092, 0.003]
+        - [0.053, 0.092, 0.003]
+        - [0.028, 0.103, 0.007]
     mug:
       frame: mug
       points:
