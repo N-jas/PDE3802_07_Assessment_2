@@ -8,7 +8,7 @@ WIDTH, HEIGHT = 640, 480
 CALIBRATION = Path(__file__).resolve().with_name("calib.npz")
 
 TAGS = {
-    0: ("tagged_box", 0.050),
+    0: ("tagged_clipboard", 0.050),
     1: ("tagged_notebook", 0.050),
 }
 
