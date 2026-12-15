@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 import cv2
 import subprocess
+import yaml
 
 KEYPOINT_CONNECTIONS = {
     'mouse': [
@@ -32,13 +33,19 @@ KEYPOINT_CONNECTIONS = {
 }
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_PATH = BASE_DIR / 'runs/pose/object_pose_estimation/weights/best.pt'
+MODEL_PATH = BASE_DIR / 'PDE3802_Week11_starter/pde3802_pose/models/best_ncnn_model'
 DOCKER_DIR = Path.home() / "pde3802_docker"
-CAMERA_DEVICE = Path('/dev/video0')
+DEFAULT_CONFIG = BASE_DIR / 'PDE3802_Week11_starter/pde3802_pose/config/objects.yaml'
+CONF_THRESH = 0.5
+
+# get camera device specified in objects.yaml
+with open(DEFAULT_CONFIG, 'r') as f:
+    config = yaml.safe_load(f)
+camera_device = Path(f'/dev/video{config['camera']['device']}')
 
 @st.cache_resource
 def load_model():
-    return YOLO(MODEL_PATH)
+    return YOLO(MODEL_PATH, task='pose')
 
 try:
     yolo_model = load_model()
@@ -50,12 +57,11 @@ model_lock = threading.Lock()
 
 def launch_rviz():
     ''' starts camera link, camera frame, object pose node and rviz '''
-    ''' write terminal commands required for launch '''
     try:
-        subprocess.run(["xhost", "+local:"], check=False)
+        subprocess.run(["xhost", "+local:"], check=True)
 
         subprocess.run(
-            ["docker", "compose", "up", "-d" ], 
+            ["docker", "compose", "up", "-d"],
             cwd=DOCKER_DIR,
             check=True
         )
@@ -63,7 +69,10 @@ def launch_rviz():
         proc = subprocess.Popen(
             [
                 "docker", "compose", "exec", "-T", "ros",
-                "bash", "-lc",
+                "bash", "-lc", 
+                "source /opt/ros/jazzy/setup.bash && "
+                "cd /root/ros2_ws && "
+                "source install/setup.bash && "
                 "ros2 launch pde3802_pose pose_demo.launch.py"
             ],
             cwd=DOCKER_DIR
@@ -79,18 +88,30 @@ def stop_rviz(proc):
     
     if proc is None or proc.poll() is not None:
         return
-    
-    proc.terminate()
+    subprocess.run(
+        [
+            "docker", "compose", "exec", "-T", "ros",
+            "pkill", "-INT", "-f", "ros2 launch pde3802_pose"
+        ],
+        cwd=DOCKER_DIR
+    )
 
     try:
-        proc.wait(timeout=5)
+        proc.wait(timeout=10)
     except subprocess.TimeoutExpired:
+        subprocess.run(
+            [
+                "docker", "compose", "exec", "-T", "ros",
+                "pkill", "-9", "-f", "rviz2|pose_demo"
+            ],
+            cwd=DOCKER_DIR
+        )
         proc.kill()
         proc.wait()
 
 def camera_detected():
     ''' check if a camera is connected to the raspberry pi '''
-    return CAMERA_DEVICE.exists()
+    return camera_device.exists()
 
 def show_popup(msg, duration):
     st.toast(body=msg, duration=duration)
@@ -167,9 +188,9 @@ with objects_list:
 
     cardboard_col, notebook_col = st.columns(2, gap="large")
     with cardboard_col:
-        st.image(BASE_DIR/'assets/mouse.jpg', caption='Cardboard box (Class: tagged_box, Marker ID:  0)')
+        st.image(BASE_DIR/'assets/clipboard.jpeg', caption='Clipboard  (Class: tagged_clipboard, Marker ID:  0)')
     with notebook_col:
-        st.image(BASE_DIR/'assets/mug.jpg', caption='(Class: tagged_notebook, Marker ID: 1)')
+        st.image(BASE_DIR/'assets/notebook.jpeg', caption='Notebook (Class: tagged_notebook, Marker ID: 1)')
 
 # user selection for visualisation
 visualisation_section = st.container(border=True)
@@ -191,7 +212,7 @@ dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_5X5_100)
 detector = cv2.aruco.ArucoDetector(dictionary)
 
 TAGS = {
-    0: "tagged_box",
+    0: "tagged_clipboard",
     1: "tagged_notebook",
 }
 
@@ -206,7 +227,7 @@ def detect_live_pose(frame, model, model_lock):
         result = model.predict(
             source=img,
             imgsz=416,
-            conf=0.25,
+            conf=CONF_THRESH,
             verbose=False
         )[0]
 
@@ -233,7 +254,7 @@ def detect_live_pose(frame, model, model_lock):
 
             if (keypoints_conf is not None):
                 # check confidence score of keypoint
-                if (keypoints_conf[i][start] < 0.25 or keypoints_conf[i][end] < 0.25):
+                if (keypoints_conf[i][start] < CONF_THRESH or keypoints_conf[i][end] < CONF_THRESH):
                     continue
 
             # draw keypoint connections
@@ -271,7 +292,7 @@ with visualisation_selection:
                 stop_rviz(st.session_state.rviz_process)
                 st.session_state.rviz_process = None
                 st.session_state.rviz_running = False
-                show_popup("RViz closed", "short")
+                show_popup("Closing RViz", "short")
                 st.rerun()
 
         else:
@@ -281,7 +302,7 @@ with visualisation_selection:
                 if (launch_process is not None):
                     st.session_state.rviz_process = launch_process
                     st.session_state.rviz_running = True
-                    show_popup("RViz Opened", "short")
+                    show_popup("Opening RViz", "short")
                     st.rerun()
 
     else:
@@ -298,7 +319,11 @@ with visualisation_selection:
                     model_lock
                 ),
                 media_stream_constraints={
-                    "video": True,
+                    "video": {
+                        "width": {"ideal": 640},
+                        "height": {"ideal": 480} ,
+                        "frameRate": {"ideal": 15}   
+                    },
                     "audio": False
                 }
             )
