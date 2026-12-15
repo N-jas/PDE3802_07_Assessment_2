@@ -1,0 +1,24 @@
+flip_idx:
+- 0
+- 1
+- 2
+- 3
+- 4
+- 5
+kpt_shape:
+- 6
+- 3
+names:
+- mouse
+- mug
+- stapler
+nc: 3
+roboflow:
+  license: CC BY 4.0
+  project: pde3802-group07
+  url: https://universe.roboflow.com/megane-coret/pde3802-group07/dataset/5
+  version: 5
+  workspace: megane-coret
+test: ../test/images
+train: ../train/images
+val: ../valid/images
